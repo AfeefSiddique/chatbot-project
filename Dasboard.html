@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard | Lead Chatbot</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: #1e293b;
+            padding: 24px;
+            border-right: 1px solid #334155;
+        }
+
+        .logo {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #818cf8;
+            margin-bottom: 32px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: #334155;
+            color: #818cf8;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+        }
+
+        /* Main Content */
+        .main {
+            padding: 32px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px -5px rgba(79, 70, 229, 0.3);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 24px;
+            transition: all 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: #4f46e5;
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #94a3b8;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .stat-change {
+            font-size: 0.8125rem;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stat-change.positive { color: #10b981; }
+        .stat-change.negative { color: #ef4444; }
+
+        /* Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #f8fafc;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Tables */
+        .table-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 0.875rem;
+        }
+
+        th {
+            color: #94a3b8;
+            font-weight: 500;
+            border-bottom: 1px solid #334155;
+        }
+
+        td {
+            border-bottom: 1px solid #1e293b;
+            color: #e2e8f0;
+        }
+
+        tr:hover td {
+            background: #252f47;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-success { background: #064e3b; color: #10b981; }
+        .badge-warning { background: #451a03; color: #f59e0b; }
+        .badge-info { background: #1e3a8a; color: #60a5fa; }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .progress-fill.high { background: #10b981; }
+        .progress-fill.medium { background: #f59e0b; }
+        .progress-fill.low { background: #ef4444; }
+
+        /* Login Overlay */
+        .login-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-box {
+            background: #1e293b;
+            padding: 40px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid #334155;
+        }
+
+        .login-box h2 {
+            margin-bottom: 8px;
+            color: #f8fafc;
+        }
+
+        .login-box p {
+            color: #94a3b8;
+            margin-bottom: 24px;
+            font-size: 0.875rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.875rem;
+            color: #cbd5e1;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: #f8fafc;
+            font-size: 0.9375rem;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: #4f46e5;
+        }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 768px) {
+            .dashboard { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <!-- Login Overlay -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-box">
+            <h2>Analytics Dashboard</h2>
+            <p>Sign in to view chatbot performance metrics</p>
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" value="admin">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" value="password">
+            </div>
+            <button class="btn btn-primary" style="width:100%" onclick="login()">Sign In</button>
+            <div id="loginError" style="color:#ef4444;margin-top:12px;font-size:0.875rem;text-align:center;"></div>
+        </div>
+    </div>
+
+    <div class="dashboard" id="dashboard" style="display:none;">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">📊 Analytics</div>
+            <div class="nav-item active" onclick="showSection('overview')">📈 Overview</div>
+            <div class="nav-item" onclick="showSection('conversations')">💬 Conversations</div>
+            <div class="nav-item" onclick="showSection('users')">👥 Users</div>
+            <div class="nav-item" onclick="showSection('tones')">🎭 Tone Analysis</div>
+            <div class="nav-item" onclick="logout()">🚪 Logout</div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main">
+            <div class="header">
+                <h1 id="pageTitle">Dashboard Overview</h1>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="refreshData()">🔄 Refresh</button>
+                    <button class="btn btn-primary" onclick="exportReport()">📥 Export</button>
+                </div>
+            </div>
+
+            <!-- Overview Section -->
+            <div id="overviewSection">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">💬 Total Conversations</div>
+                        <div class="stat-value" id="totalConversations">0</div>
+                        <div class="stat-change positive">↑ 12% from last week</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">✅ Avg Compliance</div>
+                        <div class="stat-value" id="avgCompliance">0%</div>
+                        <div class="stat-change positive">↑ 5% improvement</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">👥 Active Users</div>
+                        <div class="stat-value" id="activeUsers">0</div>
+                        <div class="stat-change positive">↑ 3 new today</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">⚡ Response Time</div>
+                        <div class="stat-value" id="avgResponseTime">0ms</div>
+                        <div class="stat-change positive">↓ 15% faster</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-title">Conversations Over Time</div>
+                        <div class="chart-container">
+                            <canvas id="conversationsChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">Tone Usage Distribution</div>
+                        <div class="chart-container">
+                            <canvas id="toneChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-title">Compliance Trends</div>
+                        <div class="chart-container">
+                            <canvas id="complianceChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">Top Intents</div>
+                        <div class="chart-container">
+                            <canvas id="intentChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conversations Section -->
+            <div id="conversationsSection" class="hidden">
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3>Recent Conversations</h3>
+                        <button class="btn btn-secondary">Filter</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Lead ID</th>
+                                <th>Agent</th>
+                                <th>Tone</th>
+                                <th>Messages</th>
+                                <th>Compliance</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="conversationsTable">
+                            <tr><td colspan="6" style="text-align:center;color:#64748b;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Users Section -->
+            <div id="usersSection" class="hidden">
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3>Team Members</h3>
+                        <button class="btn btn-primary">+ Add User</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Role</th>
+                                <th>Conversations</th>
+                                <th>Avg Compliance</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTable">
+                            <tr><td colspan="5" style="text-align:center;color:#64748b;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tones Section -->
+            <div id="tonesSection" class="hidden">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Professional</div>
+                        <div class="stat-value">94%</div>
+                        <div class="progress-bar"><div class="progress-fill high" style="width:94%"></div></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Friendly</div>
+                        <div class="stat-value">87%</div>
+                        <div class="progress-bar"><div class="progress-fill high" style="width:87%"></div></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Consultative</div>
+                        <div class="stat-value">91%</div>
+                        <div class="progress-bar"><div class="progress-fill high" style="width:91%"></div></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Urgent</div>
+                        <div class="stat-value">96%</div>
+                        <div class="progress-bar"><div class="progress-fill high" style="width:96%"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:8001';
+        let authToken = localStorage.getItem('chatbot_token');
+        let charts = {};
+
+        // Check auth
+        if (authToken) {
+            showDashboard();
+            initCharts();
+            loadData();
+        }
+
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('loginError');
+
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (!response.ok) throw new Error('Invalid credentials');
+
+                const data = await response.json();
+                authToken = data.access_token;
+                localStorage.setItem('chatbot_token', authToken);
+
+                showDashboard();
+                initCharts();
+                loadData();
+            } catch (error) {
+                errorDiv.textContent = error.message;
+            }
+        }
+
+        function logout() {
+            authToken = null;
+            localStorage.removeItem('chatbot_token');
+            location.reload();
+        }
+
+        function showDashboard() {
+            document.getElementById('loginOverlay').classList.add('hidden');
+            document.getElementById('dashboard').style.display = 'grid';
+        }
+
+        function showSection(section) {
+            // Hide all sections
+            document.getElementById('overviewSection').classList.add('hidden');
+            document.getElementById('conversationsSection').classList.add('hidden');
+            document.getElementById('usersSection').classList.add('hidden');
+            document.getElementById('tonesSection').classList.add('hidden');
+
+            // Show selected
+            document.getElementById(section + 'Section').classList.remove('hidden');
+
+            // Update title
+            const titles = {
+                'overview': 'Dashboard Overview',
+                'conversations': 'Conversations',
+                'users': 'Team Members',
+                'tones': 'Tone Analysis'
+            };
+            document.getElementById('pageTitle').textContent = titles[section];
+
+            // Update nav
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#94a3b8' } }
+                },
+                scales: {
+                    x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+                }
+            };
+
+            // Conversations line chart
+            charts.conversations = new Chart(document.getElementById('conversationsChart'), {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Conversations',
+                        data: [12, 19, 15, 25, 22, 30, 28],
+                        borderColor: '#818cf8',
+                        backgroundColor: 'rgba(129, 140, 248, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOptions
+            });
+
+            // Tone distribution pie chart
+            charts.tone = new Chart(document.getElementById('toneChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Professional', 'Friendly', 'Consultative', 'Urgent', 'Empathetic'],
+                    datasets: [{
+                        data: [30, 25, 20, 15, 10],
+                        backgroundColor: ['#4f46e5', '#06b6d4', '#8b5cf6', '#f59e0b', '#ec4899']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#94a3b8' } }
+                    }
+                }
+            });
+
+            // Compliance bar chart
+            charts.compliance = new Chart(document.getElementById('complianceChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Compliance %',
+                        data: [92, 94, 91, 96, 93, 95, 97],
+                        backgroundColor: '#10b981',
+                        borderRadius: 4
+                    }]
+                },
+                options: chartOptions
+            });
+
+            // Intent horizontal bar chart
+            charts.intent = new Chart(document.getElementById('intentChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Pricing', 'Features', 'Support', 'Timeline', 'General'],
+                    datasets: [{
+                        label: 'Frequency',
+                        data: [45, 32, 28, 20, 15],
+                        backgroundColor: '#f59e0b',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    indexAxis: 'y'
+                }
+            });
+        }
+
+        async function loadData() {
+            try {
+                // Load admin stats
+                const statsRes = await fetch(`${API_URL}/admin/stats`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+
+                if (statsRes.ok) {
+                    const stats = await statsRes.json();
+                    document.getElementById('activeUsers').textContent = stats.total_users;
+                }
+
+                // Load users
+                const usersRes = await fetch(`${API_URL}/admin/users`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+
+                if (usersRes.ok) {
+                    const users = await usersRes.json();
+                    renderUsersTable(users.users);
+                }
+
+                // Simulate conversation data
+                document.getElementById('totalConversations').textContent = '156';
+                document.getElementById('avgCompliance').textContent = '94%';
+                document.getElementById('avgResponseTime').textContent = '245ms';
+
+                renderConversationsTable();
+
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+
+        function renderUsersTable(users) {
+            const tbody = document.getElementById('usersTable');
+            tbody.innerHTML = users.map(u => `
+                <tr>
+                    <td><strong>${u.name}</strong><br><small style="color:#64748b">@${u.username}</small></td>
+                    <td><span class="badge ${u.role === 'admin' ? 'badge-info' : 'badge-success'}">${u.role}</span></td>
+                    <td>${Math.floor(Math.random() * 50) + 10}</td>
+                    <td>${Math.floor(Math.random() * 10) + 85}%</td>
+                    <td><span class="badge badge-success">Active</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderConversationsTable() {
+            const tbody = document.getElementById('conversationsTable');
+            const conversations = [
+                { lead: 'lead_001', agent: 'Admin', tone: 'Professional', messages: 12, compliance: 96, status: 'Active' },
+                { lead: 'lead_002', agent: 'Agent 1', tone: 'Friendly', messages: 8, compliance: 92, status: 'Closed' },
+                { lead: 'lead_003', agent: 'Admin', tone: 'Urgent', messages: 5, compliance: 98, status: 'Active' },
+                { lead: 'lead_004', agent: 'Agent 1', tone: 'Consultative', messages: 15, compliance: 89, status: 'Active' },
+            ];
+
+            tbody.innerHTML = conversations.map(c => `
+                <tr>
+                    <td><strong>${c.lead}</strong></td>
+                    <td>${c.agent}</td>
+                    <td><span class="badge badge-info">${c.tone}</span></td>
+                    <td>${c.messages}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:8px">
+                            <span>${c.compliance}%</span>
+                            <div class="progress-bar" style="width:60px">
+                                <div class="progress-fill ${c.compliance >= 95 ? 'high' : c.compliance >= 90 ? 'medium' : 'low'}" style="width:${c.compliance}%"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge ${c.status === 'Active' ? 'badge-success' : 'badge-warning'}">${c.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function refreshData() {
+            loadData();
+        }
+
+        function exportReport() {
+            alert('Export feature: Downloads CSV with all metrics');
+        }
+    </script>
+</body>
+</html>
